@@ -3,17 +3,18 @@
 name: os
 description: OS
 
-base-image: quay.io/fedora/fedora-silverblue
-image-version: 44
+base-image: quay.io/fedora-remix-atomic-desktops-preview/gnome
+image-version: 45
 
 modules:
   - type: signing@v1
 
-  - type: script@v1
+  - type: script@v2
     snippets:
       - rpm --import "https://repos.fyralabs.com/terra${OS_VERSION}/key.asc"
       - dnf install --repofrompath="terra,https://repos.fyralabs.com/terra${OS_VERSION}" terra-release terra-release-extras --assumeyes
 
+  # System packages
   - type: dnf@v1
     install:
       packages:
@@ -35,23 +36,15 @@ modules:
         - openh264
         - python3-icoextract # For exe-thumbnailer
         - steam-devices
+        - toolbox # Omitted in Fedora Remix base image
     remove:
       packages:
-        - fedora-bookmarks
-        - fedora-chromium-config
-        - fedora-chromium-config-gnome
-        - fedora-flathub-remote
-        - fedora-third-party
-        - fedora-workstation-backgrounds
-        - fedora-workstation-repositories
-        - firefox
-        - gnome-shell-extension-logo-menu
         - gnome-system-monitor
 
+  # CLI and development tools
   - type: dnf@v1
     install:
       packages:
-        - 7zip
         - android-tools
         - bat
         - eza
@@ -87,7 +80,7 @@ modules:
       packages:
         - development-tools
 
-  - type: script@v1
+  - type: script@v2
     snippets:
       - find /etc/skel -mindepth 1 -delete
 
@@ -96,26 +89,29 @@ modules:
       - source: system
         destination: /
 
-  - type: systemd@v1
-    system:
-      enabled:
-        - keyd.service
-
   - type: gschema-overrides@v1
 
   - type: bling@v1
     install:
       - dconf-update-service
 
+  - type: systemd@v1
+    system:
+      enabled:
+        - keyd.service
+      masked:
+        - flatpak-add-fedora-repos.service
+
   - type: default-flatpaks@v2
     configurations:
+      # Stable
       - scope: system
         install:
           - be.alexandervanhee.gradia
           - com.github.Matoking.protontricks
           - com.google.Chrome
           - com.usebottles.bottles
-          - com.valvesoftware.Steam
+          - com.valvesoftware.Steam # Required alongside beta for runtime dependencies on Flathub
           - com.vysp3r.ProtonPlus
           - io.github.nozwock.Packet
           - net.nokyan.Resources
@@ -133,6 +129,7 @@ modules:
           - org.gnome.TextEditor
           - rs.ruffle.Ruffle
         notify: false
+      # Beta
       - scope: system
         repo:
           name: flathub-beta
@@ -141,6 +138,7 @@ modules:
         install:
           - com.valvesoftware.Steam
         notify: false
+      # Runtimes
       - scope: system
         install:
           - org.freedesktop.Platform.VulkanLayer.gamescope//25.08

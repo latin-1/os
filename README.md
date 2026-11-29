@@ -17,7 +17,7 @@ sudo rpm-ostree kargs --delete=rootflags=subvol=root --append=rootflags=subvol=r
 ### AMDGPU
 
 ```sh
-rpm-ostree kargs --append-if-missing=amdgpu.abmlevel=0
+sudo rpm-ostree kargs --append-if-missing=amdgpu.abmlevel=0
 ```
 
 ## System
